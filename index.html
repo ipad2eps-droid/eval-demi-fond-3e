@@ -1,0 +1,586 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1.0,user-scalable=no">
+<title>EPS Demi-fond</title>
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+html,body{width:100%;height:100%;background:#fff;font-family:Arial,sans-serif;color:#222;overflow:hidden}
+#portrait-warn{display:none;position:fixed;inset:0;background:#fff;z-index:9999;flex-direction:column;justify-content:center;align-items:center;text-align:center;padding:20px;font-size:1.1em}
+@media(orientation:portrait){#portrait-warn{display:flex}#app{display:none}}
+.page{display:none;position:absolute;inset:0;background:#fff;overflow-y:auto;padding:8px 12px;flex-direction:column}
+.page.active{display:flex}
+h1{font-size:1.15em;color:#1a3a6b;text-align:center;margin-bottom:6px}
+h2{font-size:.9em;color:#1a3a6b;margin-bottom:5px}
+.info-box{background:#e8f0fe;border:1px solid #4a7fd4;border-radius:6px;padding:7px 11px;margin-bottom:7px;font-size:.78em;line-height:1.4}
+.row{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-bottom:5px}
+label{font-size:.8em;font-weight:bold;min-width:80px}
+input[type=text],input[type=number],select{border:1px solid #aaa;border-radius:4px;padding:4px 6px;font-size:.8em;background:#fff;width:auto}
+table{width:100%;border-collapse:collapse;font-size:.76em;margin-bottom:5px}
+th{background:#1a3a6b;color:#fff;padding:5px 3px;text-align:center}
+td{border:1px solid #ccc;padding:3px;text-align:center;vertical-align:middle}
+td input{width:100%;border:none;text-align:center;font-size:.8em;background:transparent}
+.btn{border:none;border-radius:5px;padding:6px 12px;font-size:.8em;font-weight:bold;cursor:pointer}
+.btn:active{opacity:.75}
+.b-primary{background:#1a3a6b;color:#fff}
+.b-green{background:#28a745;color:#fff}
+.b-red{background:#dc3545;color:#fff}
+.b-orange{background:#fd7e14;color:#fff}
+.b-gray{background:#6c757d;color:#fff}
+.b-yellow{background:#ffc107;color:#222}
+.err{color:#dc3545;font-size:.78em;font-weight:bold;margin-top:3px}
+/* EVAL */
+.ev-header{background:#1a3a6b;color:#fff;border-radius:6px;padding:6px 10px;margin-bottom:6px;display:flex;gap:12px;flex-wrap:wrap;align-items:center;justify-content:space-between;font-size:.78em}
+.ev-header .big{font-size:1.5em;font-weight:bold;font-family:monospace}
+.ev-header .phase{font-size:1em;font-weight:bold;color:#ffeb3b}
+.card{border:2px solid #ccc;border-radius:8px;padding:7px 9px;margin-bottom:5px}
+.card.active{border-color:#28a745;background:#f0fff4}
+.card.resting{border-color:#dc3545;background:#fff5f5}
+.card.done{border-color:#aaa;background:#f7f7f7;opacity:.85}
+.ct{font-size:1.6em;font-weight:bold;font-family:monospace;color:#1a3a6b}
+.rt{font-size:1.6em;font-weight:bold;font-family:monospace;color:#dc3545}
+.card-row{display:flex;gap:7px;align-items:center;flex-wrap:wrap;font-size:.78em;margin-top:3px}
+.tours-val{font-size:1.3em;font-weight:bold;color:#1a3a6b;min-width:24px;text-align:center}
+.badge-marche{background:#dc3545;color:#fff;border-radius:3px;padding:1px 5px;font-size:.72em}
+.course-note{font-size:.82em;font-weight:bold;padding:3px 7px;border-radius:4px;background:#fff3cd;border:1px solid #ffc107;color:#333}
+/* MODAL */
+.overlay{display:none;position:fixed;inset:0;background:rgba(0,0,0,.55);z-index:500;justify-content:center;align-items:center}
+.overlay.show{display:flex}
+.modal{background:#fff;border-radius:12px;padding:28px 24px;width:88%;max-width:460px;font-size:.9em}
+.modal h3{margin-bottom:12px;color:#1a3a6b}
+.modal input{width:100%;border:2px solid #1a3a6b;border-radius:6px;padding:10px;font-size:1.1em;margin:10px 0 16px}
+/* RESULTS */
+.res-grid{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:8px}
+.res-box{border:2px solid #1a3a6b;border-radius:8px;padding:10px;text-align:center;flex:1;min-width:120px}
+.res-big{font-size:2em;font-weight:bold;color:#1a3a6b}
+.prof-msg{background:#ffeb3b;border:2px solid #f57f17;border-radius:8px;padding:10px;text-align:center;font-weight:bold;font-size:.95em;margin:8px 0}
+/* RADIO */
+.radio-group{display:flex;flex-direction:column;gap:4px;font-size:.78em}
+.radio-group label{font-weight:normal;min-width:0;cursor:pointer}
+.two-col{display:flex;gap:10px}
+.two-col>div{flex:1;min-width:200px}
+</style>
+</head>
+<body>
+<div id="portrait-warn">
+  <p style="font-size:1.4em;margin-bottom:8px">📱 Tournez votre appareil</p>
+  <p>Cette application fonctionne uniquement en <strong>mode paysage</strong>.</p>
+</div>
+<div id="app">
+
+<!-- ===== PAGE FORMULAIRE ===== -->
+<div class="page active" id="pg-form">
+  <h1>🏃 EPS – Évaluation Demi-fond</h1>
+  <div class="info-box">
+    <strong>Conditions :</strong> Durée totale : <strong>30 min</strong> | Échauffement : <strong>4 min</strong> | Courses : <strong>12 min</strong> | Repos à répartir : <strong>14 min</strong> | Courses + repos = <strong>exactement 26 min</strong>
+  </div>
+  <div style="display:flex;gap:10px;flex-wrap:wrap">
+    <div style="flex:1;min-width:220px">
+      <h2>👤 Coureur</h2>
+      <div class="row"><label>Prénom</label><input id="f-prenom" type="text"></div>
+      <div class="row"><label>Nom</label><input id="f-nom" type="text"></div>
+      <div class="row"><label>Classe</label>
+        <select id="f-classe"><option value="">--</option><option>3A</option><option>3B</option><option>3C</option><option>3D</option><option>3E</option></select>
+      </div>
+      <div class="row"><label>Obs. prénom</label><input id="f-obspre" type="text"></div>
+      <div class="row"><label>Obs. nom</label><input id="f-obsnom" type="text"></div>
+      <div class="row"><label>VMA (km/h)</label><input id="f-vma" type="number" min="8" max="25" step="0.5" style="width:70px"></div>
+    </div>
+    <div style="flex:2;min-width:280px">
+      <h2>📋 Plan d'entraînement</h2>
+      <div class="row">
+        <label>Nb de courses</label>
+        <select id="f-nb" onchange="buildPlan()">
+          <option value="">--</option><option>2</option><option>3</option><option>4</option><option>5</option>
+        </select>
+      </div>
+      <div id="plan-wrap"></div>
+      <div id="plan-err" class="err"></div>
+    </div>
+  </div>
+  <div style="text-align:center;margin-top:8px">
+    <button class="btn b-primary" onclick="tryStart()">▶ Commencer l'évaluation</button>
+    <div id="form-err" class="err" style="margin-top:5px"></div>
+  </div>
+</div>
+
+<!-- ===== PAGE CONFIRMATION ===== -->
+<div class="page" id="pg-confirm">
+  <div style="margin:auto;text-align:center;max-width:480px;padding:20px">
+    <h1>✅ Confirmation de départ</h1>
+    <p style="margin:16px 0;font-size:.92em">Le coureur <strong id="conf-name"></strong> a-t-il rejoint un plot et est-il prêt à courir ?</p>
+    <div style="display:flex;gap:12px;justify-content:center">
+      <button class="btn b-green" style="font-size:1em;padding:12px 26px" onclick="launchEval()">✅ Oui, lancer</button>
+      <button class="btn b-gray" onclick="show('pg-form')">← Retour</button>
+    </div>
+  </div>
+</div>
+
+<!-- ===== PAGE ÉVALUATION ===== -->
+<div class="page" id="pg-eval">
+  <div class="ev-header">
+    <span id="ev-name" style="font-weight:bold"></span>
+    <span>VMA : <span id="ev-vma"></span> km/h | <span id="ev-classe"></span></span>
+    <span class="phase" id="ev-phase">Échauffement</span>
+    <span>⏱ <span class="big" id="ev-total">30:00</span></span>
+  </div>
+  <div id="ev-wup" style="text-align:center;padding:8px 0">
+    <div style="font-size:.9em;font-weight:bold;margin-bottom:2px">Échauffement</div>
+    <div class="big" style="font-size:2.5em;color:#1a3a6b;font-family:monospace" id="ev-wup-t">4:00</div>
+    <div id="ev-wup-sub" style="font-size:.82em;color:#dc3545;margin-top:4px;font-weight:bold"></div>
+  </div>
+  <div id="ev-cards" style="display:none"></div>
+  <div style="text-align:center;margin-top:6px">
+    <button class="btn b-orange" onclick="finishNow()">🏁 J'ai fini l'évaluation</button>
+  </div>
+</div>
+
+<!-- ===== PAGE NOTES ===== -->
+<div class="page" id="pg-notes">
+  <h1>📝 Notes comportements</h1>
+  <p style="text-align:center;font-size:.82em;margin-bottom:8px">Coureur : <strong id="notes-name"></strong></p>
+  <div class="two-col">
+    <div>
+      <h2>Observateur – Échauffement (/ 2,5)</h2>
+      <div class="radio-group">
+        <label><input type="radio" name="nwup" value="0.5"> 0,5 – Commence directement, pas d'échauffement</label>
+        <label><input type="radio" name="nwup" value="1.25"> 1,25 – Bouge sans vraie intention</label>
+        <label><input type="radio" name="nwup" value="2"> 2 – Échauffement progressif (MG, TB, courses…)</label>
+        <label><input type="radio" name="nwup" value="2.5"> 2,5 – Progressif + course à allure cible</label>
+      </div>
+      <h2 style="margin-top:9px">Observateur – Récupération (/ 2,5)</h2>
+      <div class="radio-group">
+        <label><input type="radio" name="nrec" value="0.5"> 0,5 – Passif, assis, attend</label>
+        <label><input type="radio" name="nrec" value="1.25"> 1,25 – Assis puis se relève avant départ</label>
+        <label><input type="radio" name="nrec" value="2"> 2 – Reste debout, boit</label>
+        <label><input type="radio" name="nrec" value="2.5"> 2,5 – Debout, boit, se remet en jambes</label>
+      </div>
+    </div>
+    <div>
+      <h2>Coureur – Note observateur (/ 5)</h2>
+      <div class="radio-group">
+        <label><input type="radio" name="nobs" value="1"> 1 – Erreurs constatées</label>
+        <label><input type="radio" name="nobs" value="2.5"> 2,5 – A tenu la tablette correctement</label>
+        <label><input type="radio" name="nobs" value="4"> 4 – Bien tenu + infos sur le temps restant</label>
+        <label><input type="radio" name="nobs" value="5"> 5 – Infos temps + distance + consignes récup</label>
+      </div>
+    </div>
+  </div>
+  <div style="text-align:center;margin-top:10px">
+    <button class="btn b-primary" onclick="showResults()">📊 Voir les résultats</button>
+    <div id="notes-err" class="err" style="margin-top:4px"></div>
+  </div>
+</div>
+
+<!-- ===== PAGE RÉSULTATS ===== -->
+<div class="page" id="pg-results">
+  <h1>🏆 Résultats</h1>
+  <div id="res-content"></div>
+  <div style="text-align:center;margin-top:8px;display:flex;gap:8px;justify-content:center;flex-wrap:wrap">
+    <button class="btn b-primary" onclick="exportCSV()">💾 Enregistrer CSV</button>
+    <button class="btn b-gray" onclick="location.reload()">🔄 Nouvelle évaluation</button>
+  </div>
+</div>
+
+<!-- ===== MODAL MÈTRES ===== -->
+<div class="overlay" id="modal-m">
+  <div class="modal">
+    <h3 id="modal-m-title">Course ? – Mètres supplémentaires</h3>
+    <p style="font-size:.82em;line-height:1.5">Entre deux plots = <strong>25 m</strong>.<br>
+    Combien de mètres supplémentaires le coureur a-t-il parcourus après le dernier tour complet ?<br>
+    <em>Entrez 0 si le coureur s'est arrêté exactement sur un plot.</em></p>
+    <input type="number" id="modal-m-val" min="0" max="99" placeholder="Ex : 50">
+    <div style="text-align:center">
+      <button class="btn b-primary" style="font-size:1em;padding:11px 36px" onclick="confirmM()">✅ Valider</button>
+    </div>
+    <div id="modal-m-err" class="err" style="text-align:center;margin-top:6px"></div>
+  </div>
+</div>
+
+</div><!-- #app -->
+<script>
+// ========== STATE ==========
+const S={
+  prenom:'',nom:'',classe:'',obsPre:'',obsNom:'',vma:0,
+  nb:0,plan:[],       // {dur,pct,rest}
+  courses:[],          // runtime per course
+  courseIdx:0,
+  totalSec:1800,totalIv:null,
+  wupSec:240,wupIv:null,
+  noteWup:0,noteRec:0,noteObs:0
+};
+
+function show(id){document.querySelectorAll('.page').forEach(p=>p.classList.remove('active'));document.getElementById(id).classList.add('active')}
+
+// ========== PLAN TABLE ==========
+function buildPlan(){
+  S.nb=parseInt(document.getElementById('f-nb').value)||0;
+  if(!S.nb)return;
+  let h=`<table><thead><tr><th>Course</th><th>Durée (min)</th><th>% VMA</th><th>Dist. objectif</th><th>Repos (min)</th></tr></thead><tbody>`;
+  for(let i=0;i<S.nb;i++){
+    h+=`<tr>
+      <td><b>C${i+1}</b></td>
+      <td><input id="pd-${i}" type="number" min="1" max="12" step="0.5"${i===0?' value="3" readonly':''} oninput="recalc(${i})"></td>
+      <td><input id="pp-${i}" type="number" min="60" max="130" oninput="recalc(${i})"></td>
+      <td id="pdist-${i}" style="font-weight:bold;color:#1a3a6b">–</td>
+      <td>${i<S.nb-1?`<input id="pr-${i}" type="number" min="0" max="20" step="0.5" oninput="checkTotal()">`:'<span style="color:#aaa">–</span>'}</td>
+    </tr>`;
+  }
+  h+=`</tbody></table>`;
+  document.getElementById('plan-wrap').innerHTML=h;
+  document.getElementById('plan-err').textContent='';
+}
+
+function recalc(i){
+  const dur=v(`pd-${i}`),pct=v(`pp-${i}`),vma=v('f-vma');
+  if(dur&&pct&&vma){
+    document.getElementById(`pdist-${i}`).textContent=dist(vma,pct,dur)+' m';
+  } else document.getElementById(`pdist-${i}`).textContent='–';
+  checkTotal();
+}
+
+function checkTotal(){
+  const n=S.nb; if(!n)return true;
+  let tc=0,tr=0;
+  for(let i=0;i<n;i++){tc+=v(`pd-${i}`);}
+  for(let i=0;i<n-1;i++){tr+=v(`pr-${i}`);}
+  const tot=tc+tr;
+  const el=document.getElementById('plan-err');
+  if(tot>0&&Math.abs(tot-26)>0.01){
+    el.textContent=`⚠️ Courses (${tc} min) + Repos (${tr} min) = ${tot} min → doit être exactement 26 min.`;
+    return false;
+  }
+  if(tc>0&&Math.abs(tc-12)>0.01){
+    el.textContent=`⚠️ Total des courses = ${tc} min → doit être exactement 12 min.`;
+    return false;
+  }
+  el.textContent='';return true;
+}
+
+// ========== LANCEMENT ==========
+function tryStart(){
+  const err=document.getElementById('form-err');
+  err.textContent='';
+  S.prenom=g('f-prenom');S.nom=g('f-nom');S.classe=g('f-classe');
+  S.obsPre=g('f-obspre');S.obsNom=g('f-obsnom');S.vma=v('f-vma');
+  if(!S.prenom||!S.nom){err.textContent='Prénom et nom requis.';return}
+  if(!S.classe){err.textContent='Classe requise.';return}
+  if(!S.obsPre||!S.obsNom){err.textContent='Nom observateur requis.';return}
+  if(!S.vma){err.textContent='VMA requise.';return}
+  if(!S.nb){err.textContent='Nombre de courses requis.';return}
+  S.plan=[];
+  let tc=0;
+  for(let i=0;i<S.nb;i++){
+    const dur=v(`pd-${i}`),pct=v(`pp-${i}`),rest=i<S.nb-1?v(`pr-${i}`):0;
+    if(!dur||!pct){err.textContent=`Remplissez durée et % VMA de la course ${i+1}.`;return}
+    S.plan.push({dur,pct,rest});tc+=dur;
+  }
+  if(Math.abs(tc-12)>0.01){err.textContent=`Total des courses = ${tc} min → doit être 12 min.`;return}
+  if(!checkTotal()){err.textContent=document.getElementById('plan-err').textContent;return}
+  document.getElementById('conf-name').textContent=`${S.prenom} ${S.nom}`;
+  show('pg-confirm');
+}
+
+function launchEval(){
+  show('pg-eval');
+  document.getElementById('ev-name').textContent=`${S.prenom} ${S.nom}`;
+  document.getElementById('ev-vma').textContent=S.vma;
+  document.getElementById('ev-classe').textContent=S.classe;
+  S.courses=S.plan.map(p=>({tours:0,metres:0,walked:false,done:false,pctReel:0,distP:0}));
+  buildCards();
+  startTotal();
+  startWup();
+}
+
+// ========== CARDS ==========
+function buildCards(){
+  const wrap=document.getElementById('ev-cards');
+  wrap.innerHTML='';
+  S.plan.forEach((p,i)=>{
+    const d=dist(S.vma,p.pct,p.dur);
+    const hasRest=i<S.nb-1;
+    const div=document.createElement('div');
+    div.id=`cc${i}`;div.className='card';
+    div.innerHTML=`
+      <div style="display:flex;gap:10px;align-items:center;flex-wrap:wrap">
+        <b style="font-size:.88em">Course ${i+1}</b>
+        <span style="font-size:.75em;color:#555">${p.dur} min | ${p.pct}% VMA | obj. : ${d} m</span>
+        <div class="ct" id="ct${i}">${fm(p.dur*60)}</div>
+        ${hasRest?`<div class="rt" id="rt${i}" style="display:none">${fm(p.rest*60)}</div>`:''}
+        <span id="cnote${i}"></span>
+      </div>
+      <div class="card-row">
+        <span style="font-size:.78em">Tours :</span>
+        <span class="tours-val" id="tours${i}">0</span>
+        <button class="btn b-green" id="btn-add${i}" onclick="addT(${i})" disabled>+ Tour</button>
+        <button class="btn b-orange" id="btn-oups${i}" onclick="rmT(${i})" disabled>Oups</button>
+        <button class="btn b-red" id="btn-marche${i}" style="display:none" onclick="toggleM(${i})">🚶 Marche</button>
+        <button class="btn b-yellow" id="btn-anM${i}" style="display:none" onclick="toggleM(${i})">↩ Annuler marche</button>
+        <span id="badge-m${i}" class="badge-marche" style="display:none">⚠️ Marche</span>
+        <span id="cres${i}" style="font-size:.76em;color:#1a3a6b"></span>
+      </div>`;
+    wrap.appendChild(div);
+  });
+}
+
+// ========== TIMERS ==========
+function startTotal(){
+  S.totalSec=1800;
+  S.totalIv=setInterval(()=>{
+    S.totalSec--;
+    document.getElementById('ev-total').textContent=fm(S.totalSec);
+    if(S.totalSec<=0){clearInterval(S.totalIv);endEval();}
+  },1000);
+}
+
+function startWup(){
+  S.wupSec=240;
+  document.getElementById('ev-wup').style.display='block';
+  document.getElementById('ev-cards').style.display='none';
+  document.getElementById('ev-phase').textContent='🏃 Échauffement';
+  S.wupIv=setInterval(()=>{
+    S.wupSec--;
+    document.getElementById('ev-wup-t').textContent=fm(S.wupSec);
+    if(S.wupSec===30){beep(1);document.getElementById('ev-wup-sub').textContent='📢 Dis au coureur de rejoindre un plot – départ course 1 imminent !';}
+    if(S.wupSec<=0){clearInterval(S.wupIv);startCourse(0);}
+  },1000);
+}
+
+function startCourse(i){
+  S.courseIdx=i;
+  document.getElementById('ev-wup').style.display='none';
+  document.getElementById('ev-cards').style.display='block';
+  document.getElementById('ev-phase').textContent=`🏃 Course ${i+1}`;
+  const card=document.getElementById(`cc${i}`);
+  card.className='card active';
+  document.getElementById(`btn-add${i}`).disabled=false;
+  document.getElementById(`btn-oups${i}`).disabled=false;
+  document.getElementById(`btn-marche${i}`).style.display='inline-block';
+  let sec=S.plan[i].dur*60;
+  const iv=setInterval(()=>{
+    sec--;
+    document.getElementById(`ct${i}`).textContent=fm(sec);
+    if(sec<=0){clearInterval(iv);endCourse(i);}
+  },1000);
+}
+
+function endCourse(i){
+  beep(3);
+  const c=S.eval_courses_get(i);
+  c.done=true;
+  document.getElementById(`btn-add${i}`).disabled=true;
+  document.getElementById(`btn-oups${i}`).disabled=true;
+  document.getElementById(`btn-marche${i}`).style.display='none';
+  document.getElementById(`btn-anM${i}`).style.display='none';
+  document.getElementById(`ct${i}`).textContent='0:00';
+  // Lance la récupération immédiatement en arrière-plan
+  if(i<S.nb-1&&S.plan[i].rest>0) startRest(i);
+  else if(i<S.nb-1) S._pendingNext=i+1; // démarrera après saisie mètres
+  // Pose la question mètres (sans bloquer le repos)
+  askM(i,()=>{
+    calcRes(i);
+    showCourseNote(i);
+    // Si pas de repos et pas dernière course, démarrer la suivante maintenant
+    if(S._pendingNext===i+1){S._pendingNext=null;startCourse(i+1);}
+    // Si dernière course, endEval seulement après saisie mètres
+    if(i===S.nb-1) endEval();
+  });
+}
+
+S.eval_courses_get=function(i){return S.courses[i]};
+
+function calcRes(i){
+  const c=S.courses[i];
+  c.distP=c.tours*100+c.metres;
+  const dur=S.plan[i].dur;
+  c.pctReel=c.distP>0?Math.round(c.distP/(S.vma*(dur/60)*10)):0;
+  document.getElementById(`cres${i}`).textContent=`✅ ${c.distP} m | %VMA réel : ${c.pctReel}%${c.walked?' [MARCHE]':''}`;
+}
+
+function showCourseNote(i){
+  const c=S.courses[i];
+  const pctReel=c.pctReel, ecart=Math.abs(S.plan[i].pct-pctReel);
+  let nV=noteVma(pctReel), nE=noteEcart(ecart);
+  if(c.walked){nV/=2;nE/=2;}
+  const el=document.getElementById(`cnote${i}`);
+  el.innerHTML=`<span class="course-note">Note course : %VMA ${nV}/5 | Écart ${nE}/5</span>`;
+}
+
+function startRest(i){
+  document.getElementById('ev-phase').textContent=`😴 Repos ${i+1}`;
+  document.getElementById(`cc${i}`).className='card resting';
+  const rtEl=document.getElementById(`rt${i}`);
+  if(rtEl) rtEl.style.display='block';
+  let sec=S.plan[i].rest*60;
+  S[`restIv${i}`]=setInterval(()=>{
+    sec--;
+    if(rtEl) rtEl.textContent=fm(sec);
+    if(sec<=0){
+      clearInterval(S[`restIv${i}`]);
+      document.getElementById(`cc${i}`).className='card done';
+      if(rtEl) rtEl.style.display='none';
+      // Si la saisie des mètres est déjà faite → on lance la course suivante
+      // Sinon on mémorise que le repos est terminé, la course partira après saisie
+      if(!S.courses[i]._mPending) startCourse(i+1);
+      else S.courses[i]._restDone=true;
+    }
+  },1000);
+  S.courses[i]._mPending=true; // la saisie mètres n'est pas encore faite
+  S.courses[i]._restDone=false;
+}
+
+// ========== FINISH ==========
+function finishNow(){
+  clearInterval(S.totalIv);clearInterval(S.wupIv);
+  const i=S.courseIdx;
+  const c=S.courses[i];
+  if(!c.done){
+    c.done=true;beep(3);
+    document.getElementById(`btn-add${i}`).disabled=true;
+    document.getElementById(`btn-oups${i}`).disabled=true;
+    document.getElementById(`btn-marche${i}`).style.display='none';
+    document.getElementById(`btn-anM${i}`).style.display='none';
+  }
+  // Toujours poser la question mètres avant d'aller aux résultats
+  askM(i,()=>{calcRes(i);showCourseNote(i);endEval();});
+}
+
+function endEval(){
+  clearInterval(S.totalIv);
+  // Si une modale mètres est déjà ouverte, on laisse finishNow/endCourse la gérer
+  if(document.getElementById('modal-m').classList.contains('show')) return;
+  // Sinon si la dernière course est terminée et mètres saisis, on peut continuer
+  const last=S.courses[S.courseIdx];
+  if(last&&last.done&&!last._mPending){
+    show('pg-notes');
+    document.getElementById('notes-name').textContent=`${S.prenom} ${S.nom}`;
+  } else if(!last||!last.done){
+    // Forcer fin de course en cours
+    finishNow();
+  }
+}
+
+// ========== TOURS ==========
+function addT(i){if(!S.courses[i].done){S.courses[i].tours++;document.getElementById(`tours${i}`).textContent=S.courses[i].tours;}}
+function rmT(i){if(S.courses[i].tours>0){S.courses[i].tours--;document.getElementById(`tours${i}`).textContent=S.courses[i].tours;}}
+function toggleM(i){
+  const c=S.courses[i];c.walked=!c.walked;
+  document.getElementById(`btn-marche${i}`).style.display=c.walked?'none':'inline-block';
+  document.getElementById(`btn-anM${i}`).style.display=c.walked?'inline-block':'none';
+  document.getElementById(`badge-m${i}`).style.display=c.walked?'inline':'none';
+}
+
+// ========== MODAL METRES ==========
+let mCb=null,mIdx=0;
+function askM(i,cb){
+  mIdx=i;mCb=cb;
+  document.getElementById('modal-m-title').textContent=`Course ${i+1} – Mètres supplémentaires`;
+  document.getElementById('modal-m-val').value='';
+  document.getElementById('modal-m-err').textContent='';
+  document.getElementById('modal-m').classList.add('show');
+}
+function confirmM(){
+  const raw=document.getElementById('modal-m-val').value.trim();
+  const val=parseInt(raw);
+  if(raw===''||isNaN(val)||val<0||val>99){
+    document.getElementById('modal-m-val').style.borderColor='red';
+    document.getElementById('modal-m-err').textContent='Saisissez un nombre entre 0 et 99.';
+    return;
+  }
+  document.getElementById('modal-m-val').style.borderColor='#1a3a6b';
+  document.getElementById('modal-m-err').textContent='';
+  S.courses[mIdx].metres=val;
+  S.courses[mIdx]._mPending=false;
+  document.getElementById('modal-m').classList.remove('show');
+  if(mCb)mCb();
+  // Si le repos était déjà terminé pendant la saisie, on lance la course suivante
+  if(S.courses[mIdx]&&S.courses[mIdx]._restDone){
+    S.courses[mIdx]._restDone=false;
+    startCourse(mIdx+1);
+  }
+}
+
+// ========== RÉSULTATS ==========
+function showResults(){
+  const w=document.querySelector('input[name="nwup"]:checked');
+  const r=document.querySelector('input[name="nrec"]:checked');
+  const o=document.querySelector('input[name="nobs"]:checked');
+  const err=document.getElementById('notes-err');
+  if(!w||!r||!o){err.textContent='Veuillez remplir toutes les notes.';return}
+  err.textContent='';
+  S.noteWup=parseFloat(w.value);S.noteRec=parseFloat(r.value);S.noteObs=parseFloat(o.value);
+  show('pg-results');
+  buildRes();
+}
+
+function buildRes(){
+  const cs=S.courses.filter(c=>c.done&&c.distP>0);
+  const walked=S.courses.some(c=>c.walked);
+  const avgR=cs.length?Math.round(cs.reduce((a,c)=>a+c.pctReel,0)/cs.length):0;
+  const avgP=cs.length?Math.round(S.plan.slice(0,cs.length).reduce((a,p)=>a+p.pct,0)/cs.length):0;
+  const ecart=Math.abs(avgP-avgR);
+  let nV=noteVma(avgR),nE=noteEcart(ecart);
+  if(walked){nV/=2;nE/=2;}
+  const noteCoureur=nV+nE+S.noteWup+S.noteRec; // /15
+  const rows=cs.map((c,i)=>`<tr><td>C${i+1}</td><td>${c.tours}</td><td>${c.metres}</td><td>${c.distP} m</td><td>${S.plan[i].pct}%</td><td>${c.pctReel}%</td><td>${Math.abs(S.plan[i].pct-c.pctReel)}%</td><td>${c.walked?'⚠️ Oui':'Non'}</td></tr>`).join('');
+  document.getElementById('res-content').innerHTML=`
+    <div class="prof-msg">📢 Montre ces notes à ton prof !</div>
+    <div style="font-size:.8em;margin-bottom:6px"><b>${S.prenom} ${S.nom}</b> – ${S.classe} | Obs. : ${S.obsPre} ${S.obsNom} | VMA : ${S.vma} km/h ${walked?'<span class="badge-marche">⚠️ Marche → notes course ÷ 2</span>':''}</div>
+    <div class="res-grid">
+      <div class="res-box"><div style="font-size:.75em">% VMA moyen</div><div style="font-size:1.1em;font-weight:bold">${avgR}% <span style="font-size:.6em;color:#555">(projet ${avgP}%)</span></div><div style="font-size:.75em">Écart : ${ecart}%</div></div>
+      <div class="res-box"><div style="font-size:.75em">Note %VMA</div><div class="res-big">${nV}<span style="font-size:.45em">/5</span></div></div>
+      <div class="res-box"><div style="font-size:.75em">Note écart projet</div><div class="res-big">${nE}<span style="font-size:.45em">/5</span></div></div>
+      <div class="res-box"><div style="font-size:.75em">Échauffement</div><div class="res-big">${S.noteWup}<span style="font-size:.45em">/2,5</span></div></div>
+      <div class="res-box"><div style="font-size:.75em">Récupération</div><div class="res-big">${S.noteRec}<span style="font-size:.45em">/2,5</span></div></div>
+      <div class="res-box" style="background:#e8f0fe"><div style="font-size:.75em">Total coureur</div><div class="res-big" style="font-size:2.5em">${noteCoureur.toFixed(1)}<span style="font-size:.35em">/15</span></div></div>
+      <div class="res-box"><div style="font-size:.75em">Note observateur</div><div class="res-big">${S.noteObs}<span style="font-size:.45em">/5</span></div></div>
+    </div>
+    <table style="font-size:.73em;margin-top:4px">
+      <thead><tr><th>Course</th><th>Tours</th><th>+m</th><th>Distance</th><th>%VMA proj.</th><th>%VMA réel</th><th>Écart</th><th>Marche</th></tr></thead>
+      <tbody>${rows}</tbody>
+    </table>`;
+}
+
+// ========== CSV ==========
+function exportCSV(){
+  let rows=['Prénom,Nom,Classe,Obs. Prénom,Obs. Nom,VMA,Course,Durée,% VMA projet,Tours,Mètres sup,Distance,% VMA réel,Écart,Marche,Note VMA,Note Écart,Note Échauff,Note Récup,Note Obs'];
+  S.courses.forEach((c,i)=>{
+    if(!c.done)return;
+    const ecart=Math.abs(S.plan[i].pct-c.pctReel);
+    let nV=noteVma(c.pctReel),nE=noteEcart(ecart);
+    if(c.walked){nV/=2;nE/=2;}
+    rows.push([S.prenom,S.nom,S.classe,S.obsPre,S.obsNom,S.vma,i+1,S.plan[i].dur,S.plan[i].pct,c.tours,c.metres,c.distP,c.pctReel,ecart,c.walked?'Oui':'Non',nV,nE,S.noteWup,S.noteRec,S.noteObs].join(','));
+  });
+  const a=document.createElement('a');
+  a.href=URL.createObjectURL(new Blob([rows.join('\n')],{type:'text/csv;charset=utf-8;'}));
+  a.download=`EPS_${S.nom}_${S.prenom}.csv`;a.click();
+}
+
+// ========== HELPERS ==========
+function g(id){return document.getElementById(id).value.trim()}
+function v(id){return parseFloat(document.getElementById(id)?.value)||0}
+function fm(s){s=Math.max(0,s);return`${Math.floor(s/60)}:${(s%60<10?'0':'')}${s%60}`}
+function dist(vma,pct,dur){return Math.round(vma*(pct/100)*(dur/60)*1000)}
+function noteVma(p){return p<80?1:p<=85?2.5:p<=89?4:5}
+function noteEcart(e){return e>=10?1:e>=8?2.5:e>=6?4:5}
+let actx=null;
+function beep(n){
+  try{
+    if(!actx)actx=new(window.AudioContext||window.webkitAudioContext)();
+    if(actx.state==='suspended')actx.resume();
+    let t=actx.currentTime;
+    for(let i=0;i<n;i++){
+      const o=actx.createOscillator(),g=actx.createGain();
+      o.connect(g);g.connect(actx.destination);
+      o.frequency.value=900;g.gain.value=1;
+      o.start(t+i*.45);o.stop(t+i*.45+.35);
+    }
+  }catch(e){}
+}
+// Unlock audio on first tap
+document.addEventListener('touchstart',()=>{if(!actx)actx=new(window.AudioContext||window.webkitAudioContext)();},{once:true,passive:true});
+</script>
+</div>
+</body>
+</html>
